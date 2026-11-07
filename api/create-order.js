@@ -9,8 +9,7 @@ const PRODUCTS = {
 };
 const OFFER = { enabled: true, code: "SIAX100", off: 100 };
 
-const IS_LIVE = String(process.env.CASHFREE_ENV || "").trim().toLowerCase() === "production";
-const BASE_URL = IS_LIVE ? "https://api.cashfree.com/pg" : "https://sandbox.cashfree.com/pg";
+const IS_LIVE = String(process.env.CASHFREE_ENV || "").trim().toLowerCase() !== "sandbox";const BASE_URL = IS_LIVE ? "https://api.cashfree.com/pg" : "https://sandbox.cashfree.com/pg";
 const APP_ID = String(process.env.CASHFREE_APP_ID || "").trim();
 const SECRET_KEY = String(process.env.CASHFREE_SECRET_KEY || "").trim();
 
