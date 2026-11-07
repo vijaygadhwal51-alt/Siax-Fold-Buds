@@ -9,13 +9,23 @@ const PRODUCTS = {
 };
 const OFFER = { enabled: true, code: "SIAX100", off: 100 };
 
-const IS_LIVE = process.env.CASHFREE_ENV === "production";
+// FIX: "production" / "PRODUCTION" / extra space — sab chalega
+const IS_LIVE = String(process.env.CASHFREE_ENV || "").trim().toLowerCase() === "production";
 const BASE_URL = IS_LIVE ? "https://api.cashfree.com/pg" : "https://sandbox.cashfree.com/pg";
+
+// FIX: keys me galti se aaya space hata do
+const APP_ID = String(process.env.CASHFREE_APP_ID || "").trim();
+const SECRET_KEY = String(process.env.CASHFREE_SECRET_KEY || "").trim();
 
 const clean = (v, max = 200) => String(v ?? "").replace(/[\r\n\t]/g, " ").trim().slice(0, max);
 
 export default async function handler(req, res) {
   if (req.method !== "POST") return res.status(405).json({ error: "Method not allowed" });
+
+  if (!APP_ID || !SECRET_KEY) {
+    console.error("Cashfree keys Vercel me set nahi hain");
+    return res.status(500).json({ error: "Payment could not be started. Please try again." });
+  }
 
   try {
     const b = typeof req.body === "string" ? JSON.parse(req.body) : req.body || {};
@@ -51,8 +61,8 @@ export default async function handler(req, res) {
         "Content-Type": "application/json",
         Accept: "application/json",
         "x-api-version": "2025-01-01",
-        "x-client-id": process.env.CASHFREE_APP_ID,
-        "x-client-secret": process.env.CASHFREE_SECRET_KEY,
+        "x-client-id": APP_ID,
+        "x-client-secret": SECRET_KEY,
       },
       body: JSON.stringify({
         order_id: orderId,
@@ -67,31 +77,4 @@ export default async function handler(req, res) {
         order_meta: {
           return_url: `${site}/?order_id={order_id}#/order-success`,
         },
-        order_note: clean(lines.join(", ") + (discount ? ` | Coupon ${OFFER.code}` : ""), 200),
-        // Delivery address Cashfree dashboard me order ke saath dikhega
-        order_tags: {
-          address: clean(b.address, 200),
-          city: clean(b.city, 60),
-          state: clean(b.state, 60),
-          pincode: zip,
-        },
-      }),
-    });
-
-    const data = await r.json();
-    if (!r.ok) {
-      console.error("Cashfree create order failed:", data);
-      return res.status(502).json({ error: data.message || "Payment could not be started. Please try again." });
-    }
-
-    return res.status(200).json({
-      order_id: data.order_id,
-      payment_session_id: data.payment_session_id,
-      amount,
-      mode: IS_LIVE ? "production" : "sandbox",
-    });
-  } catch (err) {
-    console.error(err);
-    return res.status(500).json({ error: "Payment could not be started. Please try again." });
-  }
-}
+        order_note: clean(lines.join(", ") + (discount ? ` | Coupon ${O
