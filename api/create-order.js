@@ -9,17 +9,14 @@ const PRODUCTS = {
 };
 const OFFER = { enabled: true, code: "SIAX100", off: 100 };
 
-// FIX: "production" / "PRODUCTION" / extra space — sab chalega
 const IS_LIVE = String(process.env.CASHFREE_ENV || "").trim().toLowerCase() === "production";
 const BASE_URL = IS_LIVE ? "https://api.cashfree.com/pg" : "https://sandbox.cashfree.com/pg";
-
-// FIX: keys me galti se aaya space hata do
 const APP_ID = String(process.env.CASHFREE_APP_ID || "").trim();
 const SECRET_KEY = String(process.env.CASHFREE_SECRET_KEY || "").trim();
 
 const clean = (v, max = 200) => String(v ?? "").replace(/[\r\n\t]/g, " ").trim().slice(0, max);
 
-export default async function handler(req, res) {
+module.exports = async function handler(req, res) {
   if (req.method !== "POST") return res.status(405).json({ error: "Method not allowed" });
 
   if (!APP_ID || !SECRET_KEY) {
@@ -38,7 +35,6 @@ export default async function handler(req, res) {
     if (!/^[0-9]{6}$/.test(zip)) return res.status(400).json({ error: "Please enter a valid 6-digit PIN code." });
     if (!name || !email) return res.status(400).json({ error: "Please fill all required details." });
 
-    // Server-side total
     let subtotal = 0;
     const lines = [];
     for (const it of Array.isArray(b.items) ? b.items : []) {
@@ -77,4 +73,30 @@ export default async function handler(req, res) {
         order_meta: {
           return_url: `${site}/?order_id={order_id}#/order-success`,
         },
-        order_note: clean(lines.join(", ") + (discount ? ` | Coupon ${O
+        order_note: clean(lines.join(", ") + (discount ? ` | Coupon ${OFFER.code}` : ""), 200),
+        order_tags: {
+          address: clean(b.address, 200),
+          city: clean(b.city, 60),
+          state: clean(b.state, 60),
+          pincode: zip,
+        },
+      }),
+    });
+
+    const data = await r.json();
+    if (!r.ok) {
+      console.error("Cashfree create order failed:", { mode: IS_LIVE ? "production" : "sandbox", ...data });
+      return res.status(502).json({ error: data.message || "Payment could not be started. Please try again." });
+    }
+
+    return res.status(200).json({
+      order_id: data.order_id,
+      payment_session_id: data.payment_session_id,
+      amount,
+      mode: IS_LIVE ? "production" : "sandbox",
+    });
+  } catch (err) {
+    console.error("create-order error:", err);
+    return res.status(500).json({ error: "Payment could not be started. Please try again." });
+  }
+};
