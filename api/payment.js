@@ -1,7 +1,3 @@
-{
-  "name": "siax",
-  "version": "1.0.0",
-  "dependencies": {
-    "razorpay": "^2.9.9"
-  }
-}
+index.html
+package.json
+api/payment.js
