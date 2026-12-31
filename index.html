@@ -1469,7 +1469,7 @@ body.on-hp .sticky-buy{display:none!important}
 
     btn.disabled = true; btn.textContent = 'Opening secure payment…';
     try{
-      var res = await fetch('/api/create-order', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(p)});
+      var res = await fetch('/api/payment', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(p)});
       var r = await res.json().catch(function(){ return {}; });
       if(!res.ok || !r.order_id) throw new Error(r.error || 'Unable to start payment. Please try again.');
       if(typeof Razorpay !== 'function') throw new Error('Payment page could not load. Please check your internet and try again.');
@@ -1482,7 +1482,7 @@ body.on-hp .sticky-buy{display:none!important}
         handler: async function(resp){
           btn.textContent = 'Confirming payment…';
           try{
-            var v = await fetch('/api/verify-payment', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(resp)});
+            var v = await fetch('/api/payment', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(resp)});
             var d = await v.json();
             if(!v.ok || !d.success) throw new Error();
             try{ sessionStorage.setItem('siax_last_paid', JSON.stringify({order_id:d.order_id, payment_id:d.payment_id, amount:r.amount/100, productinfo:productinfo})); }catch(e){}
